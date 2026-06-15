@@ -23,13 +23,33 @@ export default function ProjectPage({ params }: PageProps) {
   const [newColumn, setNewColumn] = useState<TaskStatus>("todo");
   const [error, setError] = useState<string | null>(null);
 
+  // near other handlers in the client component:
+  async function handleExport() {
+    try {
+      const res = await apiFetch<{ exported: number; failed: unknown[] }>(
+        `/api/projects/${id}/export`,
+        { method: "POST" },
+      );
+      alert(
+        `Exported ${res.exported} tasks to Airtable. Failed: ${res.failed.length}`,
+      );
+    } catch (e) {
+      alert(`Export failed: ${(e as Error).message}`);
+    }
+  }
+
   useEffect(() => {
     if (!getToken()) router.replace("/login");
   }, [router]);
 
-  const { data, isLoading, error: queryError } = useQuery({
+  const {
+    data,
+    isLoading,
+    error: queryError,
+  } = useQuery({
     queryKey: ["project", id],
-    queryFn: () => apiFetch<{ project: ApiProjectDetail }>(`/api/projects/${id}`),
+    queryFn: () =>
+      apiFetch<{ project: ApiProjectDetail }>(`/api/projects/${id}`),
   });
 
   const createTask = useMutation({
@@ -42,7 +62,8 @@ export default function ProjectPage({ params }: PageProps) {
       setNewTitle("");
       queryClient.invalidateQueries({ queryKey: ["project", id] });
     },
-    onError: (err) => setError(err instanceof Error ? err.message : "create failed"),
+    onError: (err) =>
+      setError(err instanceof Error ? err.message : "create failed"),
   });
 
   const project = data?.project;
@@ -62,18 +83,23 @@ export default function ProjectPage({ params }: PageProps) {
     <div className="min-h-screen">
       <Header />
 
+      <button
+        onClick={handleExport}
+        className="rounded bg-blue-600 px-3 py-1.5 text-white"
+      >
+        Export to Airtable
+      </button>
       <main className="max-w-7xl mx-auto px-6 py-8">
-        <Link
-          href="/dashboard"
-          className="text-sm text-muted hover:text-white"
-        >
+        <Link href="/dashboard" className="text-sm text-muted hover:text-white">
           ← all projects
         </Link>
 
         {isLoading && <p className="text-muted text-sm mt-6">loading…</p>}
         {queryError && (
           <p className="text-sm text-red-400 mt-6">
-            {queryError instanceof Error ? queryError.message : "failed to load"}
+            {queryError instanceof Error
+              ? queryError.message
+              : "failed to load"}
           </p>
         )}
 
@@ -88,7 +114,8 @@ export default function ProjectPage({ params }: PageProps) {
                   </p>
                 )}
                 <p className="text-xs text-muted mt-2">
-                  owner: {project.owner.name} · {project.memberships.length} members
+                  owner: {project.owner.name} · {project.memberships.length}{" "}
+                  members
                 </p>
               </div>
             </div>
@@ -100,7 +127,10 @@ export default function ProjectPage({ params }: PageProps) {
                   e.preventDefault();
                   if (!newTitle.trim()) return;
                   setError(null);
-                  createTask.mutate({ title: newTitle.trim(), status: newColumn });
+                  createTask.mutate({
+                    title: newTitle.trim(),
+                    status: newColumn,
+                  });
                 }}
                 className="flex gap-2"
               >
