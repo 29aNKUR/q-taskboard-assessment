@@ -14,3 +14,6 @@
    Connection: keep-alive
    Keep-Alive: timeout=5
    Transfer-Encoding: chunked
+
+2. Part - 3c (exporting to airtable)
+   Exported 7 tasks, Failed: 0
