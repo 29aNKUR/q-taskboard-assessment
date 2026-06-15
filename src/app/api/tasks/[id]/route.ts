@@ -18,22 +18,26 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   if (!user) return unauthorized();
 
   const { id } = await params;
-
   const body = await req.json().catch(() => null);
   const parsed = updateTaskSchema.safeParse(body);
-  if (!parsed.success) return badRequest("invalid input", parsed.error.flatten());
+  if (!parsed.success)
+    return badRequest("invalid input", parsed.error.flatten());
 
   const existing = await prisma.task.findUnique({ where: { id } });
   if (!existing) return notFound("task not found");
 
+  // SECURITY FIX: enforce project membership + role on update (was missing).
+  const membership = await getProjectMembership(user.id, existing.projectId);
+  if (!membership) return forbidden("you are not a member of this project");
+  if (!canEditTasks(membership.role)) {
+    return forbidden("viewers cannot edit tasks");
+  }
+
   const task = await prisma.task.update({
     where: { id },
     data: parsed.data,
-    include: {
-      assignee: { select: { id: true, name: true, email: true } },
-    },
+    include: { assignee: { select: { id: true, name: true, email: true } } },
   });
-
   return NextResponse.json({ task });
 }
 
@@ -42,7 +46,6 @@ export async function DELETE(req: NextRequest, { params }: Params) {
   if (!user) return unauthorized();
 
   const { id } = await params;
-
   const existing = await prisma.task.findUnique({ where: { id } });
   if (!existing) return notFound("task not found");
 
