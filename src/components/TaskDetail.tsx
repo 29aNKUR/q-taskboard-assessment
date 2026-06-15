@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
 import type { ApiTask, ApiProjectMember, TaskStatus } from "@/types";
 import { STATUS_LABELS, STATUS_ORDER } from "@/types";
+import { CommentThread } from "./CommentThread";
 
 type Props = {
   task: ApiTask;
@@ -31,7 +32,8 @@ export function TaskDetail({ task, projectId, members, onClose }: Props) {
       queryClient.invalidateQueries({ queryKey: ["project", projectId] });
       onClose();
     },
-    onError: (err) => setError(err instanceof Error ? err.message : "save failed"),
+    onError: (err) =>
+      setError(err instanceof Error ? err.message : "save failed"),
   });
 
   const deleteTask = useMutation({
@@ -41,7 +43,8 @@ export function TaskDetail({ task, projectId, members, onClose }: Props) {
       queryClient.invalidateQueries({ queryKey: ["project", projectId] });
       onClose();
     },
-    onError: (err) => setError(err instanceof Error ? err.message : "delete failed"),
+    onError: (err) =>
+      setError(err instanceof Error ? err.message : "delete failed"),
   });
 
   function onSave() {
@@ -153,6 +156,7 @@ export function TaskDetail({ task, projectId, members, onClose }: Props) {
             </button>
           </div>
         </div>
+        <CommentThread taskId={task.id} />
       </div>
     </div>
   );
